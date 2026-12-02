@@ -12,10 +12,10 @@ async function bootstrap(): Promise<void> {
     forbidNonWhitelisted: true,
   }));
   const config = app.get(ConfigService);
-  const allowedOrigin = config.get<string>('CORS_ORIGIN');
+  const allowedOrigins = config.get<string[]>('CORS_ORIGIN')!;
 
-  app.enableCsrfProtection({ trustedOrigins: [allowedOrigin!] });
-  app.enableCors({ origin: allowedOrigin, credentials: true });
+  app.enableCsrfProtection({ trustedOrigins: allowedOrigins });
+  app.enableCors({ origin: allowedOrigins, credentials: true });
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('StoryScape Academic Tracking API')

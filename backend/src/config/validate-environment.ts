@@ -6,15 +6,19 @@ export function validateEnvironment(config: Environment): Environment {
     throw new Error('PORT must be an integer between 1 and 65535');
   }
 
-  const origin = String(config.CORS_ORIGIN ?? 'http://localhost:5173');
-  try {
-    const parsed = new URL(origin);
-    if (!['http:', 'https:'].includes(parsed.protocol) || parsed.origin !== origin) {
-      throw new Error();
+  // Uno o varios orígenes separados por coma (p. ej. el portal local y el de GitHub Pages)
+  const origins = String(config.CORS_ORIGIN ?? 'http://localhost:5173').split(',').map((o) => o.trim()).filter(Boolean);
+  for (const origin of origins) {
+    try {
+      const parsed = new URL(origin);
+      if (!['http:', 'https:'].includes(parsed.protocol) || parsed.origin !== origin) {
+        throw new Error();
+      }
+    } catch {
+      throw new Error('CORS_ORIGIN must be one or more HTTP(S) origins separated by commas (no paths or trailing slashes)');
     }
-  } catch {
-    throw new Error('CORS_ORIGIN must be a single HTTP(S) origin');
   }
+  if (origins.length === 0) throw new Error('CORS_ORIGIN must contain at least one origin');
 
   const databaseUrl = String(config.DATABASE_URL ?? '');
   if (!/^postgres(ql)?:\/\//.test(databaseUrl)) {
@@ -50,7 +54,7 @@ export function validateEnvironment(config: Environment): Environment {
   return {
     ...config,
     PORT: port,
-    CORS_ORIGIN: origin,
+    CORS_ORIGIN: origins,
     DATABASE_URL: databaseUrl,
     JWT_SECRET: jwtSecret,
     JWT_EXPIRES_IN: jwtExpiresIn,

@@ -13,7 +13,7 @@ async function request(path, { method = 'GET', body, cookie, origin, fetchSite }
   const response = await fetch(`${baseUrl}${path}`, {
     method,
     headers: {
-      Origin: origin || process.env.CORS_ORIGIN || 'http://localhost:5173',
+      Origin: origin || (process.env.CORS_ORIGIN || 'http://localhost:5173').split(',')[0].trim(),
       ...(fetchSite ? { 'Sec-Fetch-Site': fetchSite } : {}),
       ...(body ? { 'Content-Type': 'application/json' } : {}),
       ...(cookie ? { Cookie: cookie } : {}),
@@ -79,7 +79,7 @@ async function main() {
   const secure = process.env.COOKIE_SECURE === 'true';
   assert.match(setCookie, new RegExp(`SameSite=${sameSite}`, 'i'));
   assert.equal(/(?:^|;)\s*Secure(?:;|$)/i.test(setCookie), secure);
-  assert.equal(login.response.headers.get('access-control-allow-origin'), process.env.CORS_ORIGIN || 'http://localhost:5173');
+  assert.equal(login.response.headers.get('access-control-allow-origin'), (process.env.CORS_ORIGIN || 'http://localhost:5173').split(',')[0].trim());
   assert.equal(login.response.headers.get('access-control-allow-credentials'), 'true');
   assert.notEqual(login.response.headers.get('access-control-allow-origin'), '*');
   const cookie = setCookie.split(';')[0];

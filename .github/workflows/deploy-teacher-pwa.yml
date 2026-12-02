@@ -1,0 +1,59 @@
+# Publica el portal docente (teacher-pwa) en GitHub Pages.
+# La API y la base de datos siguen en local: el portal publicado llama a VITE_API_BASE_URL
+# (por defecto http://localhost:3000), así que solo funciona en la computadora donde corre la API.
+name: Deploy teacher PWA to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'teacher-pwa/**'
+      - '.github/workflows/deploy-teacher-pwa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: teacher-pwa
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: teacher-pwa/package-lock.json
+      - run: npm ci
+      - name: Build
+        run: npm run build
+        env:
+          VITE_BASE_PATH: /${{ github.event.repository.name }}/
+          # Para otra API, define la variable de repositorio VITE_API_BASE_URL (Settings → Secrets and variables → Actions → Variables)
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'http://localhost:3000' }}
+      - name: SPA fallback y .nojekyll
+        run: |
+          cp dist/index.html dist/404.html
+          touch dist/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: teacher-pwa/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
